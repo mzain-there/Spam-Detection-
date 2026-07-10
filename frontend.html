@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spam Detection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0e27;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 20%, rgba(168, 85, 247, 0.1) 0%, transparent 50%);
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(-50px, -50px) rotate(180deg); }
+        }
+
+        .container {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                        0 0 0 1px rgba(99, 102, 241, 0.1);
+            padding: 48px;
+            max-width: 680px;
+            width: 100%;
+            backdrop-filter: blur(20px);
+            animation: fadeIn 0.6s ease-out;
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 32px;
+            box-shadow: 0 8px 16px rgba(99, 102, 241, 0.3);
+        }
+
+        h1 {
+            color: #f1f5f9;
+            margin-bottom: 8px;
+            font-size: 2.25em;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 1em;
+            font-weight: 400;
+        }
+
+        .input-section {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            color: #e2e8f0;
+            font-weight: 500;
+            margin-bottom: 12px;
+            font-size: 0.95em;
+            letter-spacing: 0.01em;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        #text-input {
+            width: 100%;
+            min-height: 160px;
+            padding: 18px;
+            background: rgba(30, 41, 59, 0.5);
+            border: 2px solid rgba(148, 163, 184, 0.1);
+            border-radius: 16px;
+            font-size: 1em;
+            font-family: inherit;
+            color: #f1f5f9;
+            resize: vertical;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            line-height: 1.6;
+        }
+
+        #text-input::placeholder {
+            color: #64748b;
+        }
+
+        #text-input:focus {
+            outline: none;
+            background: rgba(30, 41, 59, 0.8);
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1),
+                        0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+
+        .char-count {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            color: #64748b;
+            font-size: 0.85em;
+            pointer-events: none;
+        }
+
+        #send-button {
+            width: 100%;
+            padding: 16px;
+            margin-top: 8px;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #send-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        #send-button:hover::before {
+            left: 100%;
+        }
+
+        #send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.5);
+        }
+
+        #send-button:active {
+            transform: translateY(0);
+        }
+
+        #send-button:disabled {
+            background: rgba(71, 85, 105, 0.5);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        #send-button:disabled::before {
+            display: none;
+        }
+
+        #result-area {
+            margin-top: 32px;
+            padding: 24px;
+            border-radius: 16px;
+            font-size: 1em;
+            display: none;
+            animation: slideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #result-area.show {
+            display: block;
+        }
+
+        #result-area.spam {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        #result-area.not-spam {
+            background: rgba(34, 197, 94, 0.1);
+            border-color: rgba(34, 197, 94, 0.3);
+            color: #86efac;
+        }
+
+        #result-area.error {
+            background: rgba(251, 146, 60, 0.1);
+            border-color: rgba(251, 146, 60, 0.3);
+            color: #fdba74;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 32px;
+            color: #94a3b8;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 16px;
+            position: relative;
+        }
+
+        .spinner::before,
+        .spinner::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+        }
+
+        .spinner::before {
+            width: 100%;
+            height: 100%;
+            border: 3px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .spinner::after {
+            width: 100%;
+            height: 100%;
+            border: 3px solid transparent;
+            border-top-color: #6366f1;
+            animation: spin 1s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-content {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .result-icon {
+            font-size: 2.5em;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .result-text {
+            flex: 1;
+        }
+
+        .result-title {
+            font-weight: 700;
+            font-size: 1.35em;
+            margin-bottom: 8px;
+            letter-spacing: -0.01em;
+        }
+
+        .result-description {
+            font-size: 0.98em;
+            opacity: 0.85;
+            line-height: 1.5;
+        }
+
+        /* Tooltip for keyboard shortcut */
+        .shortcut-hint {
+            text-align: center;
+            margin-top: 12px;
+            color: #64748b;
+            font-size: 0.85em;
+        }
+
+        .kbd {
+            background: rgba(71, 85, 105, 0.4);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+
+        /* Responsive design */
+        @media (max-width: 640px) {
+            .container {
+                padding: 32px 24px;
+            }
+
+            h1 {
+                font-size: 1.75em;
+            }
+
+            .logo {
+                width: 56px;
+                height: 56px;
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🛡️</div>
+            <h1>Spam Detection System</h1>
+            <p class="subtitle">Advanced AI-powered message analysis</p>
+        </div>
+        
+        <div class="input-section">
+            <label for="text-input">Enter Message</label>
+            <div class="input-wrapper">
+                <textarea 
+                    id="text-input" 
+                    placeholder="Type or paste your message here...
+
+Example: Congratulations! You've won $1000! Click here to claim your prize now!"
+                ></textarea>
+                <div class="char-count" id="char-count"></div>
+            </div>
+        </div>
+        
+        <button id="send-button">
+            <span>Analyze Message</span>
+        </button>
+        
+        <p class="shortcut-hint">Press <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> to analyze</p>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing message...</p>
+        </div>
+        
+        <div id="result-area"></div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const textInput = document.getElementById('text-input');
+        const sendButton = document.getElementById('send-button');
+        const resultArea = document.getElementById('result-area');
+        const loadingIndicator = document.getElementById('loading');
+        const charCount = document.getElementById('char-count');
+
+        // API Configuration - Update this URL to your Python backend endpoint
+        const API_URL = 'http://localhost:5000/predict'; // Change this to your backend URL
+
+        // Character counter
+        textInput.addEventListener('input', () => {
+            const length = textInput.value.length;
+            if (length > 0) {
+                charCount.textContent = `${length} characters`;
+            } else {
+                charCount.textContent = '';
+            }
+        });
+
+        // Event Listener for Send Button
+        sendButton.addEventListener('click', async () => {
+            // Get input text
+            const inputText = textInput.value.trim();
+            
+            // Validate input
+            if (!inputText) {
+                showResult('error', '⚠️', 'Empty Input', 'Please enter a message to analyze.');
+                return;
+            }
+
+            // Show loading state
+            showLoading(true);
+            
+            try {
+                // Make API call to Python backend
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        text: inputText
+                    })
+                });
+
+                // Check if response is ok
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status}`);
+                }
+
+                // Parse JSON response
+                const data = await response.json();
+                
+                // Display result based on prediction
+                if (data.prediction === 'spam' || data.is_spam === true) {
+                    showResult(
+                        'spam', 
+                        '🚫', 
+                        'Spam Detected!', 
+                        'This message appears to be spam. Please be cautious.'
+                    );
+                } else {
+                    showResult(
+                        'not-spam', 
+                        '✅', 
+                        'Not Spam', 
+                        'This message appears to be legitimate.'
+                    );
+                }
+
+                // If backend provides confidence score
+                if (data.confidence) {
+                    const confidenceText = document.createElement('p');
+                    confidenceText.className = 'result-description';
+                    confidenceText.style.marginTop = '8px';
+                    confidenceText.textContent = `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
+                    resultArea.querySelector('.result-content').appendChild(confidenceText);
+                }
+
+            } catch (error) {
+                // Handle errors
+                console.error('Error:', error);
+                showResult(
+                    'error', 
+                    '⚠️', 
+                    'Connection Error', 
+                    `Unable to connect to the server. Please check if the backend is running at ${API_URL}`
+                );
+            } finally {
+                // Hide loading state
+                showLoading(false);
+            }
+        });
+
+        // Function to show loading state
+        function showLoading(show) {
+            if (show) {
+                loadingIndicator.classList.add('show');
+                resultArea.classList.remove('show');
+                sendButton.disabled = true;
+            } else {
+                loadingIndicator.classList.remove('show');
+                sendButton.disabled = false;
+            }
+        }
+
+        // Function to display results
+        function showResult(type, icon, title, description) {
+            resultArea.className = `show ${type}`;
+            resultArea.innerHTML = `
+                <div class="result-content">
+                    <div class="result-icon">${icon}</div>
+                    <div class="result-text">
+                        <div class="result-title">${title}</div>
+                        <div class="result-description">${description}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Allow Enter key to submit (Ctrl+Enter for textarea)
+        textInput.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                sendButton.click();
+            }
+        });
+    </script>
+</body>
+</html>
